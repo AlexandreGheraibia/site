@@ -3,309 +3,1509 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Curriculum vitae — Alexandre Gheraibia</title>
-  <link rel="stylesheet" href="./style.css" />
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
-      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.5/lib/three-vrm.module.min.js"
+  <title>Alexandre GHERAIBIA — CV 3D Standards 3D | Caterpillar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cat-yellow: #FFCD00;
+      --cat-yellow-dark: #D9AE00;
+      --cat-anthracite: #1A1D20;
+      --studio-bg: #08090B;
     }
-  }
-  </script>
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--studio-bg);
+      color: var(--cat-anthracite);
+      overflow: hidden;
+    }
+
+    .font-tech { font-family: 'Chakra Petch', sans-serif; }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+    #webgl-container:active {
+      cursor: grabbing;
+    }
+
+    #hotspots-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .hotspot-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(26, 29, 32, 0.88);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 205, 0, 0.75);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .hotspot-3d:hover, .hotspot-3d.active {
+      background: #FFCD00;
+      color: #1A1D20;
+      border-color: #1A1D20;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .hotspot-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #FFCD00;
+      transition: background 0.2s ease;
+    }
+    .hotspot-3d:hover .hotspot-dot, .hotspot-3d.active .hotspot-dot {
+      background: #1A1D20;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(26, 29, 32, 0.14);
+      box-shadow: 0 14px 36px -10px rgba(26, 29, 32, 0.14);
+    }
+
+    .anim-topic-card {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.32s ease,
+                  border-color 0.32s ease,
+                  background-color 0.32s ease,
+                  opacity 0.32s ease;
+    }
+    .anim-topic-card.topic-dimmed {
+      opacity: 0.58;
+      transform: scale(0.985);
+    }
+    .anim-topic-card.topic-highlighted {
+      opacity: 1;
+      background-color: #1A1D20 !important;
+      color: #FFFFFF !important;
+      border-color: #FFCD00 !important;
+      border-left-width: 4px !important;
+      transform: translateX(4px) scale(1.015);
+      box-shadow: 0 10px 24px -6px rgba(255, 205, 0, 0.42), 0 0 0 1px rgba(255, 205, 0, 0.55);
+    }
+    .anim-topic-card.topic-highlighted .topic-title {
+      color: #FFCD00 !important;
+    }
+    .anim-topic-card.topic-highlighted .topic-text,
+    .anim-topic-card.topic-highlighted li,
+    .anim-topic-card.topic-highlighted span.topic-sub {
+      color: #F3F4F6 !important;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(26, 29, 32, 0.22);
+      border-radius: 999px;
+    }
+
+    #print-cv-sheet {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    .a4-page {
+      width: 100%;
+      max-width: 210mm;
+      margin: auto;
+    }
+
+    body.print-mode {
+      overflow-y: auto !important;
+      height: auto !important;
+      background: #E5E7EB !important;
+    }
+    body.print-mode #webgl-container,
+    body.print-mode #hotspots-layer,
+    body.print-mode #hud-layer {
+      display: none !important;
+    }
+    body.print-mode #print-cv-sheet {
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      html, body {
+        width: 100% !important;
+        overflow: visible !important;
+        height: auto !important;
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #webgl-container, #hotspots-layer, #hud-layer, .no-print-bar {
+        display: none !important;
+      }
+      #print-cv-sheet {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        background: #FFFFFF !important;
+      }
+      .a4-page {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        max-width: 190mm !important;
+        padding: 4mm 2mm !important;
+      }
+    }
+  </style>
 </head>
-<body>
+<body class="antialiased selection:bg-[#FFCD00] selection:text-[#1A1D20]">
 
-  <header class="topbar">
-    <div class="brand">Curriculum vitae</div>
-    <nav class="top-links" id="top-nav">
-      <button type="button" class="active" data-sec="sec-parcours">Parcours</button>
-      <button type="button" data-sec="sec-competences">Compétences</button>
-      <button type="button" data-sec="sec-portfolio">Portfolio</button>
-      <button type="button" data-sec="sec-experience">Expériences</button>
-      <button type="button" data-sec="sec-formation">Formation</button>
-      <button type="button" data-sec="sec-interets">Intérêts</button>
-    </nav>
-    <div class="top-ext">
-      <a href="https://github.com/AlexandreGheraibia" target="_blank" rel="noopener">GitHub</a>
-      <a href="#sec-contact" id="nav-contact-link">Contact</a>
+  <!-- SCÈNE 3D WEBGL -->
+  <div id="webgl-container" aria-label="Scène 3D interactive pelleteuse mécha CAT M315"></div>
+
+  <!-- HOTSPOTS 3D PROJETÉS -->
+  <div id="hotspots-layer">
+    <button type="button" class="hotspot-3d active" data-section="0" id="hs-0">
+      <span class="hotspot-dot"></span>
+      <span>01. PROFIL</span>
+    </button>
+    <button type="button" class="hotspot-3d" data-section="1" id="hs-1">
+      <span class="hotspot-dot"></span>
+      <span>02. EXPÉRIENCES</span>
+    </button>
+    <button type="button" class="hotspot-3d" data-section="2" id="hs-2">
+      <span class="hotspot-dot"></span>
+      <span>03. COMPÉTENCES 3D</span>
+    </button>
+    <button type="button" class="hotspot-3d" data-section="3" id="hs-3">
+      <span class="hotspot-dot"></span>
+      <span>04. FORMATION</span>
+    </button>
+  </div>
+
+  <!-- INTERFACE HUD SUPERPOSÉE -->
+  <div id="hud-layer" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+
+    <!-- BARRE SUPÉRIEURE -->
+    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+      <div class="glass-panel pointer-events-auto rounded-xl px-4 py-3 border-l-4 border-l-[#FFCD00] max-w-xl">
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech text-gray-600 mb-0.5">
+          <span class="px-1.5 py-0.5 rounded bg-[#1A1D20] text-[#FFCD00] font-bold">CAT // M315-STD3D</span>
+          <span>CANDIDATURE INTERNE — STANDARDS 3D</span>
+        </div>
+        <h1 class="font-tech text-xl sm:text-2xl font-bold uppercase tracking-tight text-[#1A1D20] leading-tight">
+          ALEXANDRE GHERAIBIA
+        </h1>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-700 font-mono-tech">
+          <span>Caterpillar (Agglomération grenobloise)</span>
+          <span class="text-gray-400">|</span>
+          <a href="http://gheraibia.free.fr/" target="_blank" rel="noopener noreferrer" class="underline decoration-[#FFCD00] decoration-2 hover:text-black">gheraibia.free.fr</a>
+          <span class="text-gray-400">|</span>
+          <a href="https://github.com/AlexandreGheraibia" target="_blank" rel="noopener noreferrer" class="underline decoration-[#FFCD00] decoration-2 hover:text-black">github.com/AlexandreGheraibia</a>
+        </div>
+      </div>
+
+      <!-- Contrôles 3D -->
+      <div class="glass-panel pointer-events-auto rounded-xl p-3 flex flex-wrap items-center gap-2 sm:gap-2.5 self-start">
+        <button id="btn-print-view" type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1A1D20] hover:bg-black text-white transition shadow-sm active:scale-95 cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-[#FFCD00]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          PDF RH
+        </button>
+      </div>
     </div>
-  </header>
 
-  <main class="layout">
-    <!-- Colonne Gauche : Identité -->
-    <aside class="card profile-card">
-      <h1>Alexandre<br>Gheraibia</h1>
-      <div class="profile-role">Développeur Fullstack &amp; Systèmes / IA</div>
-      <div class="profile-meta">
-        <span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Grenoble, France
-        </span>
-        <a href="http://gheraibia.free.fr" target="_blank" rel="noopener">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          http://gheraibia.free.fr
-        </a>
+    <!-- ZONE BASSE -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+      <div class="glass-panel pointer-events-auto rounded-xl p-2.5 max-w-md self-start md:self-end">
+        <div class="flex flex-wrap gap-1.5" id="section-tabs">
+          <button type="button" data-section="0" class="tab-btn active px-2.5 py-1.5 rounded-lg font-mono-tech text-xs font-bold bg-[#1A1D20] text-[#FFCD00] transition cursor-pointer">
+            01. Profil
+          </button>
+          <button type="button" data-section="1" class="tab-btn px-2.5 py-1.5 rounded-lg font-mono-tech text-xs font-bold bg-white/80 hover:bg-gray-100 text-[#1A1D20] border border-gray-200 transition cursor-pointer">
+            02. Expériences
+          </button>
+          <button type="button" data-section="2" class="tab-btn px-2.5 py-1.5 rounded-lg font-mono-tech text-xs font-bold bg-white/80 hover:bg-gray-100 text-[#1A1D20] border border-gray-200 transition cursor-pointer">
+            03. Compétences
+          </button>
+          <button type="button" data-section="3" class="tab-btn px-2.5 py-1.5 rounded-lg font-mono-tech text-xs font-bold bg-white/80 hover:bg-gray-100 text-[#1A1D20] border border-gray-200 transition cursor-pointer">
+            04. Formation
+          </button>
+        </div>
+        <div class="mt-2 pt-1.5 border-t border-gray-200/80 flex items-center justify-between text-[11px] font-mono-tech text-gray-600">
+          <span>Cliquer-glisser : orbite 3D · Molette : zoom</span>
+          <span id="telemetry-status" class="text-[#1A1D20] font-bold">M315 PRÊT</span>
+        </div>
       </div>
-      <div class="social-row">
-        <a class="icon-btn" href="https://www.linkedin.com" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
-        </a>
-        <a class="icon-btn" href="https://github.com/AlexandreGheraibia" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
-        </a>
-        <button type="button" class="icon-btn" id="btn-mail-shortcut" title="Contacter Alexandre" aria-label="Email">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+
+      <!-- Panneau d'inspection CV -->
+      <aside id="cv-inspector-card" class="glass-panel pointer-events-auto rounded-xl w-full md:w-[450px] lg:w-[485px] max-h-[46vh] md:max-h-[66vh] flex flex-col overflow-hidden border-t-4 border-t-[#FFCD00]">
+        <div class="px-4 py-2.5 bg-[#1A1D20] text-white flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="card-badge" class="px-1.5 py-0.5 rounded bg-[#FFCD00] text-[#1A1D20] font-mono-tech text-[11px] font-bold">01</span>
+            <h2 id="card-title" class="font-tech text-base font-bold uppercase tracking-wide">01. PROFIL</h2>
+          </div>
+          <span id="card-assembly-ref" class="font-mono-tech text-[11px] text-[#FFCD00]">SOUS-ENSEMBLE : CABINE</span>
+        </div>
+
+        <div id="card-body" class="p-4 sm:p-5 overflow-y-auto custom-scroll text-sm text-gray-800 space-y-3"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- VERSION IMPRESSION / PDF RH (A4 BLANCHE PROPRE CENTRÉE) -->
+  <div id="print-cv-sheet" class="min-h-screen w-full py-6 px-4">
+    <div class="no-print-bar w-full max-w-[210mm] mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 bg-[#1A1D20] text-white px-4 py-3 rounded-xl shadow">
+      <span class="font-mono-tech text-xs">Vue document A4 prêt pour export PDF RH (Ctrl+P / Imprimer)</span>
+      <div class="flex items-center gap-2">
+        <button id="btn-trigger-print" type="button" class="px-3 py-1.5 rounded-lg bg-[#FFCD00] text-[#1A1D20] font-semibold text-xs cursor-pointer">
+          Imprimer / Enregistrer PDF
+        </button>
+        <button id="btn-back-3d" type="button" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold text-xs cursor-pointer">
+          Retour à la scène 3D
         </button>
       </div>
-    </aside>
+    </div>
 
-    <!-- Colonne Centrale : Assistante 3D VRM1 Sample + Dialogue -->
-    <section class="card stage-card">
-      <div class="canvas-wrap" id="drop-zone">
-        <canvas id="vrm-canvas"></canvas>
-        <div class="stage-overlay-top">
-          <button type="button" class="badge-chip" id="btn-reset-cam" title="Recentrer la caméra">↻ Caméra</button>
-          <span class="badge-chip">VRM1 Sample (Pixiv)</span>
+    <article class="a4-page max-w-[210mm] mx-auto bg-white border border-gray-300 shadow-lg p-8 sm:p-10 text-[#1A1D20] space-y-5">
+      <header class="border-b-2 border-[#1A1D20] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="inline-block px-2 py-0.5 bg-[#FFCD00] text-[#1A1D20] font-mono-tech text-xs font-bold uppercase mb-1">
+            Candidature Interne — Standards 3D
+          </div>
+          <h1 class="font-tech text-3xl font-bold uppercase tracking-tight">ALEXANDRE GHERAIBIA</h1>
+          <p class="text-sm font-semibold text-gray-700">Évolution interne vers les Standards 3D — Caterpillar</p>
         </div>
-        <div class="holo-box" id="holo-box">
-          <div class="holo-box-title" id="holo-title">PARCOURS</div>
-          <div class="holo-box-sub" id="holo-sub">Licence MIA • Master 1 • M2i</div>
+        <div class="text-xs font-mono-tech text-gray-700 space-y-0.5 sm:text-right">
+          <div>Agglomération grenobloise</div>
+          <div>http://gheraibia.free.fr/</div>
+          <div>github.com/AlexandreGheraibia</div>
         </div>
-      </div>
+      </header>
 
-      <div class="controls-bar">
-        <label class="ctrl-btn" for="vrm-file-input">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          Charger un .VRM
-        </label>
-        <input type="file" id="vrm-file-input" accept=".vrm,.glb" hidden />
-
-        <button type="button" class="ctrl-btn active-ok" id="btn-voice-toggle">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-          Voix Assistante (FR)
-        </button>
-
-        <button type="button" class="ctrl-btn" id="btn-pitch">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          Présentation
-        </button>
-      </div>
-
-      <div class="status-line">
-        <span class="dot" id="status-dot"></span>
-        <span id="status-text">Chargement du modèle VRM1 Sample...</span>
-      </div>
-
-      <div class="assistant-bubble" id="assistant-bubble">
-        Bonjour ! Je suis l'assistante virtuelle d'Alexandre Gheraibia. Sur quoi souhaitez-vous échanger : ses projets IA et OCR hors ligne, ses expériences techniques, ses compétences ou sa formation ?
-      </div>
-
-      <div class="quick-prompts">
-        <button type="button" data-q="Présente le parcours d'Alexandre">Parcours</button>
-        <button type="button" data-q="Quelles sont ses compétences techniques ?">Compétences</button>
-        <button type="button" data-q="Parle-moi de ses projets IA et OCR hors ligne">Projets IA &amp; OCR</button>
-        <button type="button" data-q="Quelles sont ses expériences professionnelles ?">Expériences</button>
-        <button type="button" data-q="Comment contacter Alexandre ?">Contact</button>
-      </div>
-
-      <form class="chat-form" id="chat-form">
-        <input type="text" id="chat-input" placeholder="Poser une question à l'assistante..." autocomplete="off" />
-        <button type="submit" aria-label="Envoyer">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
-      </form>
-    </section>
-
-    <!-- Colonne Droite : Réponse IA sur le CV + Rubrique active -->
-    <article class="card cv-viewer">
-      <div class="ai-cv-card hidden" id="ai-cv-card">
-        <div class="ai-cv-header">
-          <span>✦ ASSISTANT CV • RÉPONSE INSTANTANÉE</span>
-          <button type="button" class="ai-cv-close" id="ai-cv-close" title="Fermer">×</button>
-        </div>
-        <div class="ai-cv-question" id="ai-cv-question"></div>
-        <div class="ai-cv-answer" id="ai-cv-answer"></div>
-      </div>
-
-      <!-- Section Parcours -->
-      <section class="cv-section active" id="sec-parcours">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Parcours
-        </h2>
-        <p>Bonjour,</p>
-        <p>Diplômé d'une <strong>Licence de Mathématiques et Informatique Appliquées</strong> (niveau <strong>Master 1</strong>) à l'Université Joseph Fourier (Grenoble I), j'ai complété mon parcours par un cursus développeur Java Fullstack (POEI M2i).</p>
-        <p>Mon profil associe le <strong>développement logiciel</strong> (Java, C/C++, Python, Angular, Web), l'administration <strong>systèmes et réseaux</strong> (Linux, serveurs PXE, virtualisation VMware) et l'<strong>intelligence artificielle embarquée</strong> (pipelines OCR/VLM hors ligne sur terminaux mobiles et terminaux d'encaissement).</p>
-        <p>Basé à <strong>Grenoble</strong>, j'aime concevoir des outils pragmatiques, fiables et utiles sur le terrain, que ce soit pour la traçabilité industrielle, la lutte contre le gaspillage alimentaire ou les interfaces web 3D interactives.</p>
+      <section>
+        <h2 class="font-tech text-base font-bold uppercase border-l-4 border-[#FFCD00] pl-2.5 mb-1.5">01. Profil</h2>
+        <p class="text-sm leading-relaxed text-gray-800">
+          Monteur chez Caterpillar avec une formation supérieure en mathématiques et informatique (Bac+3). Objectif : mettre ma connaissance concrète des opérations d'assemblage et mes compétences numériques (logique 3D, géométrie, outils web/3D) au service de la création et de l'amélioration des standards 3D pour la production.
+        </p>
       </section>
 
-      <!-- Section Compétences -->
-      <section class="cv-section" id="sec-competences">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          Compétences
-        </h2>
-        <div class="item-block">
-          <div class="item-head"><h3>Développement Logiciel &amp; Web</h3></div>
-          <div class="tags">
-            <span class="tag">Java / Spring</span>
-            <span class="tag">C / C++</span>
-            <span class="tag">Python</span>
-            <span class="tag">JavaScript / TypeScript</span>
-            <span class="tag">Angular</span>
-            <span class="tag">HTML5 / CSS3 / PHP</span>
-            <span class="tag">SQL</span>
+      <section>
+        <h2 class="font-tech text-base font-bold uppercase border-l-4 border-[#FFCD00] pl-2.5 mb-2">02. Expériences Professionnelles</h2>
+        <div class="space-y-3 text-sm">
+          <div>
+            <div class="flex justify-between font-bold">
+              <span>Monteur — Caterpillar</span>
+              <span class="font-mono-tech text-xs">En poste</span>
+            </div>
+            <ul class="list-disc ml-5 mt-1 space-y-0.5 text-gray-800">
+              <li>Assemblage mécanique d'engins de chantier selon les gammes et standards de production établis.</li>
+              <li>Lecture et application quotidienne des instructions de travail et schémas de montage.</li>
+              <li>Identification terrain des points de vigilance ergonomiques et améliorations possibles sur ligne.</li>
+            </ul>
           </div>
-        </div>
-        <div class="item-block">
-          <div class="item-head"><h3>IA Embarquée &amp; Vision par Ordinateur</h3></div>
-          <div class="tags">
-            <span class="tag">Android Studio / Kotlin</span>
-            <span class="tag">PaddleOCR / parseq_tiny</span>
-            <span class="tag">SmolVLM2-256M</span>
-            <span class="tag">Inférence CPU hors ligne</span>
-            <span class="tag">Ingenico DX8000</span>
-          </div>
-        </div>
-        <div class="item-block">
-          <div class="item-head"><h3>Systèmes, Réseaux &amp; Outils</h3></div>
-          <div class="tags">
-            <span class="tag">Linux</span>
-            <span class="tag">Windows Server / PowerShell</span>
-            <span class="tag">Déploiement PXE</span>
-            <span class="tag">VMware</span>
-            <span class="tag">Git / GitHub</span>
+          <div>
+            <div class="flex justify-between font-bold">
+              <span>Employé polyvalent (Vente &amp; Mise en rayon) — Grande distribution</span>
+              <span class="font-mono-tech text-xs">Depuis 2023 — activité complémentaire</span>
+            </div>
+            <ul class="list-disc ml-5 mt-1 space-y-0.5 text-gray-800">
+              <li>Gestion des flux de marchandises, organisation et respect strict des procédures et délais.</li>
+            </ul>
           </div>
         </div>
       </section>
 
-      <!-- Section Portfolio -->
-      <section class="cv-section" id="sec-portfolio">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          Portfolio &amp; Projets
-        </h2>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Application Android Anti-Gaspillage (OCR &amp; VLM Hors Ligne)</h3>
-            <span class="item-date">2025 – 2026</span>
+      <section>
+        <h2 class="font-tech text-base font-bold uppercase border-l-4 border-[#FFCD00] pl-2.5 mb-2">03. Compétences</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div class="p-2.5 bg-gray-50 border border-gray-200 rounded">
+            <div class="font-bold">Produit &amp; Atelier</div>
+            <p class="text-gray-800 mt-0.5">Pratiques d'assemblage Caterpillar, lecture de plans et gammes de montage, culture sécurité et qualité en production.</p>
           </div>
-          <p>Application mobile hors ligne dédiée à la lecture et au contrôle des dates de péremption pour limiter le gaspillage alimentaire, intégrant <strong>PaddleOCR</strong>, <strong>parseq_tiny</strong> et <strong>SmolVLM2-256M</strong>, avec communication vers un terminal <strong>Ingenico DX8000</strong>.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Prototype Mécanique d'Insert de Marquage — Caterpillar M10</h3>
-            <span class="item-date">2026</span>
+          <div class="p-2.5 bg-gray-50 border border-gray-200 rounded">
+            <div class="font-bold">Environnement 3D &amp; Géométrie</div>
+            <p class="text-gray-800 mt-0.5">Modélisation, rigging et rendu 3D temps réel (Blender, formats .glb / .vrm, Three.js, WebGL), logique spatiale et vues éclatées.</p>
           </div>
-          <p>Conception d'un prototype mécanique d'insert de marquage à encre pour douilles de serrage M10 afin de sécuriser le contrôle visuel qualité en assemblage industriel.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>CV Interactif 3D VRM &amp; Assistante IA</h3>
-            <span class="item-date">2026</span>
+          <div class="p-2.5 bg-gray-50 border border-gray-200 rounded">
+            <div class="font-bold">Informatique &amp; Développement</div>
+            <p class="text-gray-800 mt-0.5">Algorithmique et mathématiques appliquées, Python, développement web &amp; mobile (Android Studio), gestion de versions (Git).</p>
           </div>
-          <p>Interface web construite avec Three.js et <code>@pixiv/three-vrm</code> (VRM1 Sample), animée selon le contexte conversationnel et connectée à Gemini via Cloudflare Worker.</p>
+          <div class="p-2.5 bg-gray-50 border border-gray-200 rounded">
+            <div class="font-bold">Langues</div>
+            <p class="text-gray-800 mt-0.5">Français (natif), Anglais technique (lecture de documentation, pratique régulière).</p>
+          </div>
         </div>
       </section>
 
-      <!-- Section Expériences -->
-      <section class="cv-section" id="sec-experience">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-          Expériences Professionnelles
-        </h2>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Opérateur d'Assemblage Industriel — Caterpillar</h3>
-            <span class="item-date">Grenoble</span>
-          </div>
-          <p>Assemblage mécanique en environnement industriel exigeant, rigueur qualité et conception d'un prototype d'insert de marquage sur douille M10.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Employé Commercial &amp; Gestion de Rayons — Grande Distribution</h3>
-            <span class="item-date">2023 – Présent</span>
-          </div>
-          <p>Mise en rayon, gestion de stock, suivi des dates limites de consommation et observation terrain à l'origine du projet d'application Android anti-gaspillage OCR/VLM.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Technicien Support &amp; Déploiement — Ulisse Solidura</h3>
-            <span class="item-date">Isère</span>
-          </div>
-          <p>Maintenance matérielle et logicielle, déploiement de postes via serveur <strong>PXE</strong>, automatisation par scripts <strong>PowerShell</strong> et gestion de bases <strong>SQL</strong>.</p>
-        </div>
-      </section>
-
-      <!-- Section Formation -->
-      <section class="cv-section" id="sec-formation">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-          Formation
-        </h2>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>POEI Développeur Java Fullstack — M2i Formation</h3>
-            <span class="item-date">Formation intensive</span>
-          </div>
-          <p>Développement Java, architecture applicative, Angular, services web et bases de données relationnelles SQL.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Technicien d'Assistance en Informatique (TAI)</h3>
-            <span class="item-date">Titre professionnel</span>
-          </div>
-          <p>Support matériel/logiciel, administration de postes de travail, réseaux locaux et virtualisation.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head">
-            <h3>Licence Mathématiques &amp; Informatique Appliquées (Niveau Master 1)</h3>
-            <span class="item-date">Université Joseph Fourier — Grenoble I</span>
-          </div>
-          <p>Socle scientifique complet (Bac+3 avec niveau Master 1) en algorithmique, programmation, mathématiques appliquées et informatique.</p>
-        </div>
-      </section>
-
-      <!-- Section Intérêts -->
-      <section class="cv-section" id="sec-interets">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          Centres d'Intérêt
-        </h2>
-        <div class="item-block">
-          <div class="item-head"><h3>IA Locale (Ollama, Qwen) &amp; Avatars 3D</h3></div>
-          <p>Expérimentation de modèles de langage locaux (Ollama, Qwen), vision embarquée légère et mise en scène d'avatars 3D temps réel.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head"><h3>Cyclisme Urbain à Grenoble</h3></div>
-          <p>Pratique régulière du vélo pour les déplacements quotidiens et les sorties autour de Grenoble.</p>
-        </div>
-        <div class="item-block">
-          <div class="item-head"><h3>Science-Fiction &amp; Narration Graphique</h3></div>
-          <p>Passion pour l'imaginaire, l'anticipation technologique, la science-fiction et la narration graphique.</p>
-        </div>
-      </section>
-
-      <!-- Section Contact -->
-      <section class="cv-section" id="sec-contact">
-        <h2 class="sec-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-          Contact
-        </h2>
-        <p>Retrouvez Alexandre sur son site <a href="http://gheraibia.free.fr" target="_blank" rel="noopener" style="color:var(--accent)">http://gheraibia.free.fr</a>, sur <a href="https://github.com/AlexandreGheraibia" target="_blank" rel="noopener" style="color:var(--accent)">GitHub (AlexandreGheraibia)</a> ou préparez un message ci-dessous :</p>
-        <form class="contact-form" id="contact-form">
-          <input type="text" id="contact-name" placeholder="Votre nom / entreprise" required />
-          <input type="email" id="contact-email" placeholder="Votre adresse e-mail" required />
-          <textarea id="contact-msg" rows="4" placeholder="Votre message..." required></textarea>
-          <button type="submit">Préparer l'e-mail</button>
-        </form>
+      <section>
+        <h2 class="font-tech text-base font-bold uppercase border-l-4 border-[#FFCD00] pl-2.5 mb-2">04. Formation &amp; Projets</h2>
+        <ul class="space-y-1.5 text-sm text-gray-800">
+          <li><strong>Bac+3 Mathématiques et Informatique</strong> — Raisonnement analytique, géométrie et programmation.</li>
+          <li><strong>POEI Développement Fullstack</strong> — Architectures logicielles et outils de développement.</li>
+          <li><strong>Formation Technicien d'Assistance en Informatique (TAI)</strong> (2013 — 3 mois) — Diagnostic, environnement poste de travail et support utilisateur.</li>
+          <li><strong>Projets personnels :</strong> Développement d'interfaces interactives 3D (Blender, Three.js, WebGL) et conception d'une application mobile Android de gestion de dates de péremption (OCR).</li>
+        </ul>
       </section>
     </article>
-  </main>
+  </div>
 
-  <script type="module" src="./app.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. DONNÉES DU CV + MAPPING ANIMATION -> SUJET MIS EN AVANT
+      // =========================================================================
+      const ANIMATION_TOPIC_MAP = {
+        transform_r: 'profil-objectif',
+        dash: 'exp-cat',
+        smash: 'comp-atelier',
+        smash_ex: 'comp-3d',
+        attack1: 'comp-dev',
+        attack_long01: ['comp-3d', 'comp-dev'],
+        attack_long01_ex: 'comp-langues',
+        attack01_ex: 'form-projets'
+      };
+
+      let long01Toggle = 0;
+
+      const CV_SECTIONS = [
+        {
+          id: 0,
+          badge: '01',
+          title: '01. PROFIL',
+          subAssembly: 'SOUS-ENSEMBLE : CABINE ROPS/FOPS',
+          camPos: { x: 0.0, y: 2.35, z: 7.5 },
+          camTarget: { x: 0.0, y: 2.0, z: 0.55 },
+          html: `
+            <div data-topic-id="profil-synthese" class="anim-topic-card p-3 rounded-lg bg-[#FFCD00]/15 border border-[#FFCD00] text-[#1A1D20] font-medium leading-relaxed">
+              <div class="topic-text">Monteur chez <strong>Caterpillar</strong> avec une formation supérieure en mathématiques et informatique (Bac+3).</div>
+            </div>
+            <div data-topic-id="profil-objectif" class="anim-topic-card p-3 rounded-lg bg-white border border-gray-200 leading-relaxed text-gray-700">
+              <div class="mb-1">
+                <span class="topic-title font-mono-tech text-[11px] font-bold uppercase text-[#1A1D20]">Cap Évolution Interne</span>
+              </div>
+              <p class="topic-text">
+                <strong>Objectif :</strong> mettre ma connaissance concrète des opérations d'assemblage et mes compétences numériques (logique 3D, géométrie, outils web/3D) au service de la création et de l'amélioration des <strong>standards 3D pour la production</strong>.
+              </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-xs font-mono-tech">
+              <div class="p-2.5 rounded-lg bg-gray-100 border border-gray-200">
+                <div class="text-gray-500">EXPÉRIENCE TERRAIN</div>
+                <div class="font-bold text-[#1A1D20] mt-0.5">Monteur CAT (En poste)</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-gray-100 border border-gray-200">
+                <div class="text-gray-500">SOCLE SCIENTIFIQUE</div>
+                <div class="font-bold text-[#1A1D20] mt-0.5">Bac+3 Maths &amp; Info</div>
+              </div>
+            </div>
+          `
+        },
+        {
+          id: 1,
+          badge: '02',
+          title: '02. EXPÉRIENCES',
+          subAssembly: 'SOUS-ENSEMBLE : CHÂSSIS PNEUS JUMELÉS & LAME',
+          camPos: { x: 2.5, y: 2.2, z: 7.3 },
+          camTarget: { x: 0.0, y: 1.7, z: 0.55 },
+          html: `
+            <div class="space-y-3">
+              <div data-topic-id="exp-cat" class="anim-topic-card p-3 rounded-lg bg-white border border-gray-200 shadow-sm border-l-4 border-l-[#FFCD00]">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="topic-title font-bold text-[#1A1D20]">Monteur — Caterpillar</h3>
+                  <span class="px-2 py-0.5 rounded bg-[#1A1D20] text-[#FFCD00] font-mono-tech text-[11px] font-bold">En poste</span>
+                </div>
+                <ul class="mt-2 space-y-1.5 text-xs sm:text-sm text-gray-700 list-disc ml-4">
+                  <li>Assemblage mécanique d'engins de chantier selon les gammes et standards de production établis.</li>
+                  <li>Lecture et application quotidienne des instructions de travail et schémas de montage.</li>
+                  <li>Identification terrain des points de vigilance ergonomiques et améliorations possibles sur ligne.</li>
+                </ul>
+              </div>
+
+              <div data-topic-id="exp-gd" class="anim-topic-card p-3 rounded-lg bg-gray-50 border border-gray-200">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <h3 class="topic-title font-bold text-[#1A1D20]">Employé polyvalent (Vente &amp; Mise en rayon)</h3>
+                  <span class="font-mono-tech text-[11px] text-gray-600 bg-gray-200/70 px-2 py-0.5 rounded">Depuis 2023 · complémentaire</span>
+                </div>
+                <div class="topic-sub text-xs font-mono-tech text-gray-500 mt-0.5">Grande distribution</div>
+                <ul class="mt-1.5 space-y-1 text-xs sm:text-sm text-gray-700 list-disc ml-4">
+                  <li>Gestion des flux de marchandises, organisation et respect strict des procédures et délais.</li>
+                </ul>
+              </div>
+            </div>
+          `
+        },
+        {
+          id: 2,
+          badge: '03',
+          title: '03. COMPÉTENCES',
+          subAssembly: 'SOUS-ENSEMBLE : FLÈCHE HYDRAULIQUE & GODET',
+          camPos: { x: -2.3, y: 2.45, z: 7.4 },
+          camTarget: { x: 0.0, y: 1.9, z: 0.55 },
+          html: `
+            <div class="grid grid-cols-1 gap-2.5 text-xs sm:text-sm">
+              <div data-topic-id="comp-atelier" class="anim-topic-card p-2.5 rounded-lg bg-white border border-gray-200">
+                <div class="topic-title font-mono-tech text-[11px] font-bold uppercase text-[#1A1D20] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#FFCD00]"></span> Produit &amp; Atelier
+                </div>
+                <p class="topic-text mt-1 text-gray-700">Pratiques d'assemblage Caterpillar, lecture de plans et gammes de montage, culture sécurité et qualité en production.</p>
+              </div>
+
+              <div data-topic-id="comp-3d" class="anim-topic-card p-2.5 rounded-lg bg-white border border-gray-200">
+                <div class="topic-title font-mono-tech text-[11px] font-bold uppercase text-[#1A1D20] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#FFCD00]"></span> Environnement 3D &amp; Géométrie
+                </div>
+                <p class="topic-text mt-1 text-gray-700">Modélisation, rigging et rendu 3D temps réel (Blender, formats .glb / .vrm, Three.js, WebGL), logique spatiale et vues éclatées.</p>
+              </div>
+
+              <div data-topic-id="comp-dev" class="anim-topic-card p-2.5 rounded-lg bg-white border border-gray-200">
+                <div class="topic-title font-mono-tech text-[11px] font-bold uppercase text-[#1A1D20] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#FFCD00]"></span> Informatique &amp; Développement
+                </div>
+                <p class="topic-text mt-1 text-gray-700">Algorithmique et mathématiques appliquées, Python, développement web &amp; mobile (Android Studio), gestion de versions (Git).</p>
+              </div>
+
+              <div data-topic-id="comp-langues" class="anim-topic-card p-2.5 rounded-lg bg-gray-50 border border-gray-200">
+                <div class="topic-title font-mono-tech text-[11px] font-bold uppercase text-[#1A1D20]">Langues</div>
+                <p class="topic-text mt-0.5 text-gray-700">Français (natif), Anglais technique (lecture de documentation, pratique régulière).</p>
+              </div>
+            </div>
+          `
+        },
+        {
+          id: 3,
+          badge: '04',
+          title: '04. FORMATION & PROJETS',
+          subAssembly: 'SOUS-ENSEMBLE : TOURELLE & GROUPE MOTEUR',
+          camPos: { x: 2.2, y: 2.45, z: 7.4 },
+          camTarget: { x: 0.0, y: 1.9, z: 0.55 },
+          html: `
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <div data-topic-id="form-bac3" class="anim-topic-card p-2.5 rounded-lg bg-white border border-gray-200 border-l-4 border-l-[#1A1D20]">
+                <div class="topic-title font-bold text-[#1A1D20]">Bac+3 Mathématiques et Informatique</div>
+                <div class="topic-sub text-gray-600 text-xs mt-0.5">Raisonnement analytique, géométrie et programmation.</div>
+              </div>
+
+              <div data-topic-id="form-poei" class="anim-topic-card p-2.5 rounded-lg bg-white border border-gray-200">
+                <div class="topic-title font-bold text-[#1A1D20]">POEI Développement Fullstack</div>
+                <div class="topic-sub text-gray-600 text-xs mt-0.5">Architectures logicielles et outils de développement.</div>
+              </div>
+
+              <div data-topic-id="form-tai" class="anim-topic-card p-2.5 rounded-lg bg-white border border-gray-200">
+                <div class="flex justify-between items-center">
+                  <span class="topic-title font-bold text-[#1A1D20]">Technicien d'Assistance en Informatique (TAI)</span>
+                  <span class="topic-sub font-mono-tech text-[11px] text-gray-500">2013 · 3 mois</span>
+                </div>
+                <div class="topic-sub text-gray-600 text-xs mt-0.5">Diagnostic, environnement poste de travail et support utilisateur.</div>
+              </div>
+
+              <div data-topic-id="form-projets" class="anim-topic-card p-3 rounded-lg bg-[#FFCD00]/15 border border-[#FFCD00]">
+                <div class="topic-title font-mono-tech text-[11px] font-bold uppercase text-[#1A1D20]">Projets Personnels</div>
+                <p class="topic-text mt-1 text-gray-800 text-xs leading-relaxed">
+                  Développement d'interfaces interactives 3D (Blender, Three.js, WebGL) et conception d'une application mobile Android de gestion de dates de péremption (OCR).
+                </p>
+              </div>
+            </div>
+          `
+        }
+      ];
+
+      // =========================================================================
+      // 2. INITIALISATION SCÈNE 3D STUDIO INDUSTRIEL (THREE.JS)
+      // =========================================================================
+      const container = document.getElementById('webgl-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x08090B);
+      scene.fog = new THREE.Fog(0x08090B, 14, 32);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0.0, 2.35, 7.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      if (typeof THREE.RoomEnvironment === 'function') {
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmremGenerator.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+      }
+
+      const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0x1A1D20, 0.75);
+      hemiLight.position.set(0, 12, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xFFFFFF, 1.45);
+      dirLight.position.set(6.5, 11, 7.5);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 28;
+      const d = 6;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0xFFE082, 0.45);
+      rimLight.position.set(-7, 5, -6);
+      scene.add(rimLight);
+
+      const groundGeo = new THREE.PlaneGeometry(50, 50);
+      const groundMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      const gridHelper = new THREE.GridHelper(28, 28, 0x2F353D, 0x16191E);
+      gridHelper.position.y = 0.001;
+      scene.add(gridHelper);
+
+      // =========================================================================
+      // EMBLÈME AU SOL : BOUCLIER MÉCHA CATERPILLAR × TRANSFORMERS HAUTE PRÉCISION
+      // =========================================================================
+      function createFloorTransformersCatLogo() {
+        const size = 1024;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        const outerGlow = ctx.createRadialGradient(0, 0, 140, 0, 0, 490);
+        outerGlow.addColorStop(0, 'rgba(255, 205, 0, 0.24)');
+        outerGlow.addColorStop(0.55, 'rgba(26, 29, 32, 0.14)');
+        outerGlow.addColorStop(1, 'rgba(26, 29, 32, 0)');
+        ctx.fillStyle = outerGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 490, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 205, 0, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 455, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FFCD00';
+        ctx.lineWidth = 5;
+        [
+          [-0.22 * Math.PI, 0.22 * Math.PI],
+          [0.28 * Math.PI, 0.72 * Math.PI],
+          [0.78 * Math.PI, 1.22 * Math.PI],
+          [1.28 * Math.PI, 1.72 * Math.PI]
+        ].forEach(([a1, a2]) => {
+          ctx.beginPath();
+          ctx.arc(0, 0, 438, a1, a2);
+          ctx.stroke();
+        });
+
+        for (let deg = 0; deg < 360; deg += 5) {
+          const rad = (deg * Math.PI) / 180;
+          const isMajor = deg % 30 === 0;
+          const r1 = isMajor ? 412 : 422;
+          const r2 = 432;
+          ctx.strokeStyle = isMajor ? '#FFCD00' : 'rgba(255, 255, 255, 0.24)';
+          ctx.lineWidth = isMajor ? 3 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(rad) * r1, Math.sin(rad) * r1);
+          ctx.lineTo(Math.cos(rad) * r2, Math.sin(rad) * r2);
+          ctx.stroke();
+        }
+
+        const shieldGrad = ctx.createLinearGradient(0, -370, 0, 380);
+        shieldGrad.addColorStop(0, '#2B3036');
+        shieldGrad.addColorStop(0.5, '#1A1D20');
+        shieldGrad.addColorStop(1, '#111315');
+
+        ctx.beginPath();
+        ctx.moveTo(0, -375);
+        ctx.lineTo(75, -315);
+        ctx.lineTo(135, -355);
+        ctx.lineTo(315, -245);
+        ctx.lineTo(355, -80);
+        ctx.lineTo(295, 145);
+        ctx.lineTo(165, 295);
+        ctx.lineTo(0, 385);
+        ctx.lineTo(-165, 295);
+        ctx.lineTo(-295, 145);
+        ctx.lineTo(-355, -80);
+        ctx.lineTo(-315, -245);
+        ctx.lineTo(-135, -355);
+        ctx.lineTo(-75, -315);
+        ctx.closePath();
+
+        ctx.fillStyle = shieldGrad;
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#FFCD00';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.scale(0.92, 0.92);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.stroke();
+        ctx.restore();
+
+        [-1, 1].forEach((dir) => {
+          const wingGrad = ctx.createLinearGradient(0, -290, dir * 260, -140);
+          wingGrad.addColorStop(0, '#FFE047');
+          wingGrad.addColorStop(1, '#D9AE00');
+
+          ctx.fillStyle = wingGrad;
+          ctx.beginPath();
+          ctx.moveTo(dir * 32, -295);
+          ctx.lineTo(dir * 130, -328);
+          ctx.lineTo(dir * 282, -228);
+          ctx.lineTo(dir * 308, -135);
+          ctx.lineTo(dir * 165, -172);
+          ctx.lineTo(dir * 32, -210);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#00E5FF';
+          ctx.shadowColor = '#00E5FF';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(dir * 46, -182);
+          ctx.lineTo(dir * 155, -155);
+          ctx.lineTo(dir * 138, -134);
+          ctx.lineTo(dir * 42, -156);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.fillStyle = '#2E343B';
+          ctx.strokeStyle = '#FFCD00';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(dir * 48, 128);
+          ctx.lineTo(dir * 245, 108);
+          ctx.lineTo(dir * 152, 260);
+          ctx.lineTo(dir * 34, 315);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#FFCD00';
+        ctx.beginPath();
+        ctx.moveTo(0, -345);
+        ctx.lineTo(22, -280);
+        ctx.lineTo(14, -145);
+        ctx.lineTo(-14, -145);
+        ctx.lineTo(-22, -280);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#111315';
+        ctx.strokeStyle = '#FFCD00';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-255, -92);
+        ctx.lineTo(255, -92);
+        ctx.lineTo(282, 0);
+        ctx.lineTo(255, 92);
+        ctx.lineTo(-255, 92);
+        ctx.lineTo(-282, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(0, 6);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(-105, -72);
+        ctx.lineTo(-215, -72);
+        ctx.lineTo(-235, -45);
+        ctx.lineTo(-235, 45);
+        ctx.lineTo(-215, 72);
+        ctx.lineTo(-105, 72);
+        ctx.lineTo(-105, 32);
+        ctx.lineTo(-182, 32);
+        ctx.lineTo(-182, -32);
+        ctx.lineTo(-105, -32);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-28, -72);
+        ctx.lineTo(28, -72);
+        ctx.lineTo(88, 72);
+        ctx.lineTo(36, 72);
+        ctx.lineTo(24, 42);
+        ctx.lineTo(-24, 42);
+        ctx.lineTo(-36, 72);
+        ctx.lineTo(-88, 72);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#111315';
+        ctx.beginPath();
+        ctx.moveTo(0, -34);
+        ctx.lineTo(14, 6);
+        ctx.lineTo(-14, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FFCD00';
+        ctx.beginPath();
+        ctx.moveTo(0, 16);
+        ctx.lineTo(46, 72);
+        ctx.lineTo(-46, 72);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(100, -72);
+        ctx.lineTo(238, -72);
+        ctx.lineTo(238, -32);
+        ctx.lineTo(194, -32);
+        ctx.lineTo(194, 72);
+        ctx.lineTo(144, 72);
+        ctx.lineTo(144, -32);
+        ctx.lineTo(100, -32);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+
+        ctx.fillStyle = '#FFCD00';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('M315 // STANDARDS 3D', 0, 215);
+
+        ctx.restore();
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+        const decalGeo = new THREE.PlaneGeometry(6.2, 6.2);
+        const decalMat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.96
+        });
+        const decalMesh = new THREE.Mesh(decalGeo, decalMat);
+        decalMesh.rotation.x = -Math.PI / 2;
+        decalMesh.position.set(0, 0.004, 0.2);
+        scene.add(decalMesh);
+
+        const logoUpLight = new THREE.PointLight(0xFFCD00, 1.9, 6.5, 1.6);
+        logoUpLight.position.set(0, 0.35, 0.35);
+        scene.add(logoUpLight);
+
+        const beamCanvas = document.createElement('canvas');
+        beamCanvas.width = 64;
+        beamCanvas.height = 256;
+        const bCtx = beamCanvas.getContext('2d');
+        const bGrad = bCtx.createLinearGradient(0, 256, 0, 0);
+        bGrad.addColorStop(0, 'rgba(255, 205, 0, 0.28)');
+        bGrad.addColorStop(0.55, 'rgba(255, 205, 0, 0.08)');
+        bGrad.addColorStop(1, 'rgba(255, 205, 0, 0)');
+        bCtx.fillStyle = bGrad;
+        bCtx.fillRect(0, 0, 64, 256);
+
+        const beamTex = new THREE.CanvasTexture(beamCanvas);
+        const beamGeo = new THREE.CylinderGeometry(2.35, 2.75, 1.85, 48, 1, true);
+        const beamMat = new THREE.MeshBasicMaterial({
+          map: beamTex,
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const logoBeamMesh = new THREE.Mesh(beamGeo, beamMat);
+        logoBeamMesh.position.set(0, 0.93, 0.2);
+        scene.add(logoBeamMesh);
+
+        return { logoUpLight, logoBeamMesh };
+      }
+
+      const logoLighting = createFloorTransformersCatLogo();
+
+      const axesHelper = new THREE.AxesHelper(1.1);
+      axesHelper.position.set(-3.4, 0.01, 2.9);
+      scene.add(axesHelper);
+
+      function enableShadows(obj) {
+        obj.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+      }
+
+      // =========================================================================
+      // 3. CONTRÔLES D'ÉTAT, SYNCHRONISATION SUJET <-> ANIMATION & INTERFACE
+      // =========================================================================
+      const cardBadge = document.getElementById('card-badge');
+      const cardTitle = document.getElementById('card-title');
+      const cardAssemblyRef = document.getElementById('card-assembly-ref');
+      const cardBody = document.getElementById('card-body');
+      const telemetryStatus = document.getElementById('telemetry-status');
+      const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+      const hotspotButtons = Array.from(document.querySelectorAll('.hotspot-3d'));
+
+      let activeSectionIdx = 0;
+      let isMechaMode = false;
+      let currentAnimMode = 'transform';
+      let customGlbModel = null;
+      let glbMixer = null;
+      let glbAnimations = [];
+      let activeGlbAction = null;
+      let animSequenceQueue = [];
+      let animSequenceIdx = 0;
+      let sequenceStepTimer = null;
+      let sequenceRunToken = 0;
+
+      let currentOrbitCenter = new THREE.Vector3(0.0, 2.0, 0.55);
+      let targetOrbitCenter = new THREE.Vector3(0.0, 2.0, 0.55);
+      let spherical = new THREE.Spherical(6.95, 1.52, 0.0);
+      let targetSpherical = new THREE.Spherical(6.95, 1.52, 0.0);
+
+      let isDragging = false;
+      let prevPointer = { x: 0, y: 0 };
+
+      function syncSphericalFromPos(pos, center) {
+        const offset = new THREE.Vector3().subVectors(pos, center);
+        targetSpherical.setFromVector3(offset);
+      }
+
+      function highlightTopicForAnimation(clipName) {
+        const key = (clipName || '').toLowerCase();
+        const topicCards = Array.from(cardBody.querySelectorAll('.anim-topic-card'));
+
+        if (key === '__excavator_return__') {
+          topicCards.forEach((card) => {
+            card.classList.remove('topic-highlighted', 'topic-dimmed');
+          });
+          return;
+        }
+
+        let mapped = ANIMATION_TOPIC_MAP[key];
+        if (!mapped) return;
+
+        let targetIds = [];
+        if (Array.isArray(mapped)) {
+          const chosen = mapped[long01Toggle % mapped.length];
+          long01Toggle += 1;
+          targetIds = [chosen];
+        } else {
+          targetIds = [mapped];
+        }
+
+        topicCards.forEach((card) => {
+          const id = card.getAttribute('data-topic-id');
+          const isMatch = targetIds.includes(id);
+          card.classList.toggle('topic-highlighted', isMatch);
+          card.classList.toggle('topic-dimmed', !isMatch);
+          if (isMatch) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+
+      function findClipByNameOrPattern(candidates, fallbackPattern) {
+        for (const name of candidates) {
+          const exact = glbAnimations.find((c) => c.name.toLowerCase() === name.toLowerCase());
+          if (exact) return exact;
+        }
+        if (fallbackPattern) {
+          const fuzzy = glbAnimations.find((c) => fallbackPattern.test(c.name));
+          if (fuzzy) return fuzzy;
+        }
+        return null;
+      }
+
+      function clearSequenceStepTimer() {
+        if (sequenceStepTimer !== null) {
+          window.clearTimeout(sequenceStepTimer);
+          sequenceStepTimer = null;
+        }
+      }
+
+      function advanceAnimationSequence(expectedToken) {
+        if (expectedToken !== sequenceRunToken) return;
+        clearSequenceStepTimer();
+        if (!animSequenceQueue || animSequenceQueue.length === 0) return;
+
+        const nextIdx = animSequenceIdx + 1;
+        if (nextIdx >= animSequenceQueue.length) {
+          animSequenceQueue = [];
+          animSequenceIdx = 0;
+          return;
+        }
+
+        animSequenceIdx = nextIdx;
+        runGlbActionStep(animSequenceQueue[animSequenceIdx], expectedToken);
+      }
+
+      function scheduleStepAdvance(durationSec, expectedToken) {
+        clearSequenceStepTimer();
+        const safeMs = Math.max(500, Math.round((durationSec || 1.1) * 1000) + 140);
+        sequenceStepTimer = window.setTimeout(() => {
+          advanceAnimationSequence(expectedToken);
+        }, safeMs);
+      }
+
+      function runGlbActionStep(step, expectedToken = sequenceRunToken) {
+        if (!step || expectedToken !== sequenceRunToken) return;
+        clearSequenceStepTimer();
+
+        if (step.isSingleTransformToMecha) {
+          sequenceRunToken += 1;
+          animSequenceQueue = [];
+          animSequenceIdx = 0;
+          clearSequenceStepTimer();
+
+          telemetryStatus.textContent = 'TRANSFORMATION MACHINE -> MÉCHA';
+          highlightTopicForAnimation('transform_r');
+
+          if (activeGlbAction) {
+            activeGlbAction.stop();
+            activeGlbAction = null;
+          }
+
+          const transformClip = findClipByNameOrPattern(
+            ['transform_r'],
+            /transform/i
+          );
+          if (transformClip && glbMixer) {
+            const action = glbMixer.clipAction(transformClip);
+            action.reset();
+            action.setLoop(THREE.LoopOnce, 1);
+            action.clampWhenFinished = true;
+            action.timeScale = 1;
+            action.time = 0;
+            action.enabled = true;
+            action.paused = false;
+            action.play();
+            activeGlbAction = action;
+          }
+          return;
+        }
+
+        if (step.isExcavatorReturn) {
+          // Arrête immédiatement toute séquence d'animation suivante ou en boucle
+          sequenceRunToken += 1;
+          animSequenceQueue = [];
+          animSequenceIdx = 0;
+          clearSequenceStepTimer();
+
+          telemetryStatus.textContent = 'TRANSFORMATION / EXCAVATRICE — SÉQUENCE ARRÊTÉE';
+          highlightTopicForAnimation('__excavator_return__');
+
+          const revertClip = findClipByNameOrPattern(
+            ['transform_v', 'vehicle_idle01', 'idle01', 'transform_r'],
+            /vehicle|idle|transform/i
+          );
+
+          if (revertClip && glbMixer) {
+            if (activeGlbAction) {
+              activeGlbAction.stop();
+            }
+            const action = glbMixer.clipAction(revertClip);
+            action.reset();
+            action.setLoop(THREE.LoopOnce, 1);
+            action.clampWhenFinished = true;
+            if (/transform_r/i.test(revertClip.name) && !/transform_v/i.test(revertClip.name)) {
+              action.timeScale = -1;
+              action.time = Math.max(0.01, revertClip.duration - 0.01);
+            } else {
+              action.timeScale = 1;
+              action.time = 0;
+            }
+            action.enabled = true;
+            action.paused = false;
+            action.play();
+            activeGlbAction = action;
+            return;
+          }
+
+          if (customGlbModel) {
+            customGlbModel.rotation.y = 0;
+          }
+          return;
+        }
+
+        const clip = findClipByNameOrPattern(step.names, step.fallbackPattern) || glbAnimations[0];
+        if (!clip || !glbMixer) return;
+
+        highlightTopicForAnimation(clip.name);
+        telemetryStatus.textContent = `ANIM : ${clip.name.toUpperCase()}`;
+
+        const prevAction = activeGlbAction;
+        activeGlbAction = null;
+        if (prevAction) {
+          prevAction.stop();
+        }
+
+        const action = glbMixer.clipAction(clip);
+        action.reset();
+        action.enabled = true;
+        action.paused = false;
+        action.setEffectiveWeight(1);
+        action.setEffectiveTimeScale(1);
+        action.setLoop(step.loop ? THREE.LoopRepeat : THREE.LoopOnce, step.loop ? Infinity : 1);
+        action.clampWhenFinished = !step.loop;
+        action.timeScale = 1;
+        action.play();
+        activeGlbAction = action;
+
+        if (!step.loop) {
+          scheduleStepAdvance(clip.duration, expectedToken);
+        }
+      }
+
+      function playGlbClipForMode(mode) {
+        const fallbackAnimByMode = {
+          transform: 'transform_r',
+          dash: 'dash',
+          skills_combo: 'smash',
+          attack01_ex: 'attack01_ex'
+        };
+        highlightTopicForAnimation(fallbackAnimByMode[mode] || 'transform_r');
+
+        if (!glbMixer || glbAnimations.length === 0) return;
+
+        sequenceRunToken += 1;
+        const currentToken = sequenceRunToken;
+        clearSequenceStepTimer();
+
+        if (mode === 'dash') {
+          animSequenceQueue = [
+            { names: ['dash', 'run', 'walk'], fallbackPattern: /dash|run|walk/i, loop: true }
+          ];
+        } else if (mode === 'skills_combo') {
+          animSequenceQueue = [
+            { names: ['smash'], fallbackPattern: /smash(?!_ex)/i },
+            { names: ['smash_ex'], fallbackPattern: /smash_ex/i },
+            { names: ['attack1'], fallbackPattern: /attack1/i },
+            { names: ['attack_long01'], fallbackPattern: /attack_long01(?!_ex)/i },
+            { names: ['attack_long01_ex'], fallbackPattern: /attack_long01_ex/i },
+            { isExcavatorReturn: true }
+          ];
+        } else if (mode === 'attack01_ex') {
+          animSequenceQueue = [
+            { names: ['attack01_ex'], fallbackPattern: /attack01_ex|attack/i },
+            { isExcavatorReturn: true }
+          ];
+        } else {
+          animSequenceQueue = [
+            { isSingleTransformToMecha: true }
+          ];
+        }
+
+        animSequenceIdx = 0;
+        runGlbActionStep(animSequenceQueue[0], currentToken);
+      }
+
+      function setAnimState(mode) {
+        currentAnimMode = mode;
+        isMechaMode = (mode === 'transform' || mode === 'dash' || mode === 'skills_combo' || mode === 'attack01_ex');
+
+        const statusMap = {
+          transform: 'MÉCHA SCAVENGER ACTIF',
+          dash: 'COURSE MÉCHA : DASH',
+          skills_combo: 'COMBO COMPÉTENCES 3D',
+          attack01_ex: 'ANIMATION : ATTACK01_EX',
+          vehicle: 'MODE ENGINS / VÉHICULE'
+        };
+        telemetryStatus.textContent = statusMap[mode] || 'SCAVENGER .GLB ACTIF';
+
+        playGlbClipForMode(mode);
+      }
+
+      function selectSection(idx) {
+        activeSectionIdx = idx;
+        const section = CV_SECTIONS[idx];
+
+        cardBadge.textContent = section.badge;
+        cardTitle.textContent = section.title;
+        cardAssemblyRef.textContent = section.subAssembly;
+        cardBody.innerHTML = section.html;
+
+        tabButtons.forEach((btn, i) => {
+          if (i === idx) {
+            btn.classList.add('active', 'bg-[#1A1D20]', 'text-[#FFCD00]');
+            btn.classList.remove('bg-white/80', 'text-[#1A1D20]', 'border', 'border-gray-200');
+          } else {
+            btn.classList.remove('active', 'bg-[#1A1D20]', 'text-[#FFCD00]');
+            btn.classList.add('bg-white/80', 'text-[#1A1D20]', 'border', 'border-gray-200');
+          }
+        });
+
+        hotspotButtons.forEach((hs, i) => {
+          hs.classList.toggle('active', i === idx);
+        });
+
+        if (idx === 0) {
+          setAnimState('transform');
+        } else if (idx === 1) {
+          setAnimState('dash');
+        } else if (idx === 2) {
+          setAnimState('skills_combo');
+        } else {
+          setAnimState('attack01_ex');
+        }
+
+        targetOrbitCenter.set(section.camTarget.x, section.camTarget.y, section.camTarget.z);
+        syncSphericalFromPos(new THREE.Vector3(section.camPos.x, section.camPos.y, section.camPos.z), targetOrbitCenter);
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectSection(Number(btn.dataset.section)));
+      });
+      hotspotButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectSection(Number(btn.dataset.section)));
+      });
+
+      // =========================================================================
+      // 4. CHARGEMENT DU MODÈLE SCAVENGER .GLB EN LIVRÉE JAUNE CATERPILLAR
+      // =========================================================================
+      const SCAVENGER_GLB_PATH = './transformers_alliance_scavenger.glb';
+      const gltfLoader = typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null;
+
+      function applyCaterpillarLivery(rootObj) {
+        const processedTextures = new Set();
+
+        rootObj.traverse((child) => {
+          if (!child.isMesh) return;
+          child.frustumCulled = false;
+
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          materials.forEach((mat) => {
+            if (!mat) return;
+
+            if (mat.map && mat.map.image && !processedTextures.has(mat.map)) {
+              processedTextures.add(mat.map);
+              try {
+                const img = mat.map.image;
+                const w = img.width || img.naturalWidth;
+                const h = img.height || img.naturalHeight;
+                if (w > 0 && h > 0) {
+                  const canvas = document.createElement('canvas');
+                  canvas.width = w;
+                  canvas.height = h;
+                  const ctx = canvas.getContext('2d');
+                  ctx.drawImage(img, 0, 0, w, h);
+
+                  const imgData = ctx.getImageData(0, 0, w, h);
+                  const data = imgData.data;
+                  for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    if (g > r + 14 && g > b + 16) {
+                      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                      const boost = Math.min(1.22, Math.max(0.32, lum * 1.38));
+                      data[i] = Math.min(255, Math.round(255 * boost));
+                      data[i + 1] = Math.min(255, Math.round(202 * boost));
+                      data[i + 2] = Math.min(255, Math.round(8 * boost));
+                    }
+                  }
+                  ctx.putImageData(imgData, 0, 0);
+
+                  const newTex = new THREE.CanvasTexture(canvas);
+                  newTex.flipY = mat.map.flipY;
+                  newTex.encoding = mat.map.encoding || THREE.sRGBEncoding;
+                  newTex.wrapS = mat.map.wrapS;
+                  newTex.wrapT = mat.map.wrapT;
+                  newTex.needsUpdate = true;
+                  mat.map = newTex;
+                  mat.needsUpdate = true;
+                }
+              } catch (err) {
+                if (mat.color) {
+                  mat.color.setHex(0xFFCD00);
+                }
+              }
+            } else if (!mat.map && mat.color) {
+              const hsl = { h: 0, s: 0, l: 0 };
+              mat.color.getHSL(hsl);
+              if (hsl.h > 0.16 && hsl.h < 0.45 && hsl.s > 0.18) {
+                mat.color.setHex(0xFFCD00);
+              }
+            }
+
+            if (mat.metalness !== undefined) {
+              mat.metalness = Math.min(mat.metalness, 0.48);
+            }
+            if (mat.roughness !== undefined) {
+              mat.roughness = Math.max(mat.roughness, 0.34);
+            }
+          });
+        });
+      }
+
+      function initDefaultGlbModel(url) {
+        if (!gltfLoader) return;
+        if (window.location && window.location.protocol === 'blob:') return;
+
+        gltfLoader.load(
+          url,
+          (gltf) => {
+            if (customGlbModel) {
+              scene.remove(customGlbModel);
+            }
+            customGlbModel = gltf.scene;
+
+            const box = new THREE.Box3().setFromObject(customGlbModel);
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z) || 1;
+            const scaleFactor = 6.4 / maxDim;
+            customGlbModel.scale.setScalar(scaleFactor);
+
+            box.setFromObject(customGlbModel);
+            const center = box.getCenter(new THREE.Vector3());
+            customGlbModel.position.set(-center.x, -box.min.y, -center.z);
+
+            applyCaterpillarLivery(customGlbModel);
+            enableShadows(customGlbModel);
+            scene.add(customGlbModel);
+
+            glbAnimations = gltf.animations || [];
+            if (glbAnimations.length > 0) {
+              glbMixer = new THREE.AnimationMixer(customGlbModel);
+              glbMixer.addEventListener('finished', (e) => {
+                if (!e || !activeGlbAction || e.action !== activeGlbAction) return;
+                advanceAnimationSequence(sequenceRunToken);
+              });
+            }
+
+            setAnimState(currentAnimMode);
+          },
+          undefined,
+          () => {
+            telemetryStatus.textContent = 'MODÈLE .GLB INTROUVABLE';
+          }
+        );
+      }
+
+      // =========================================================================
+      // 5. CONTRÔLES ORBITE SOURIS & TACTILE
+      // =========================================================================
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevPointer.x;
+        const dy = e.clientY - prevPointer.y;
+        prevPointer = { x: e.clientX, y: e.clientY };
+
+        targetSpherical.theta -= dx * 0.007;
+        targetSpherical.phi = Math.max(0.28, Math.min(Math.PI * 0.47, targetSpherical.phi - dy * 0.006));
+      });
+
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetSpherical.radius = Math.max(2.6, Math.min(13, targetSpherical.radius + e.deltaY * 0.006));
+      }, { passive: false });
+
+      // =========================================================================
+      // 6. PROJECTION DES HOTSPOTS 3D VERS L'ÉCRAN
+      // =========================================================================
+      const tempVec = new THREE.Vector3();
+
+      function updateHotspotsProjection() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        const anchors = isMechaMode
+          ? [
+              new THREE.Vector3(0.0, 3.35, 1.0),
+              new THREE.Vector3(-1.35, 0.65, 1.0),
+              new THREE.Vector3(1.65, 2.25, 0.8),
+              new THREE.Vector3(-1.45, 2.85, 0.2)
+            ]
+          : [
+              new THREE.Vector3(1.15, 1.85, 1.1),
+              new THREE.Vector3(-1.35, 0.45, 1.2),
+              new THREE.Vector3(1.55, 2.45, 0.7),
+              new THREE.Vector3(-1.35, 1.75, 0.1)
+            ];
+
+        anchors.forEach((worldPos, i) => {
+          tempVec.copy(worldPos);
+          tempVec.project(camera);
+
+          const el = hotspotButtons[i];
+          if (!el) return;
+
+          if (tempVec.z > 1) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+          } else {
+            const x = (tempVec.x * 0.5 + 0.5) * width;
+            const y = (-tempVec.y * 0.5 + 0.5) * height;
+            const clampedX = Math.max(70, Math.min(width - 70, x));
+            const clampedY = Math.max(125, Math.min(height - 95, y));
+            el.style.left = `${clampedX}px`;
+            el.style.top = `${clampedY}px`;
+            el.style.opacity = '1';
+            el.style.pointerEvents = 'auto';
+          }
+        });
+      }
+
+      // =========================================================================
+      // 7. MODE PDF / IMPRESSION RH
+      // =========================================================================
+      const btnPrintView = document.getElementById('btn-print-view');
+      const btnTriggerPrint = document.getElementById('btn-trigger-print');
+      const btnBack3d = document.getElementById('btn-back-3d');
+
+      btnPrintView.addEventListener('click', () => {
+        document.body.classList.add('print-mode');
+        window.scrollTo(0, 0);
+      });
+
+      btnBack3d.addEventListener('click', () => {
+        document.body.classList.remove('print-mode');
+      });
+
+      btnTriggerPrint.addEventListener('click', () => {
+        window.print();
+      });
+
+      // =========================================================================
+      // 8. BOUCLE D'ANIMATION TEMPS RÉEL & REDIMENSIONNEMENT
+      // =========================================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (glbMixer) {
+          glbMixer.update(dt);
+        }
+
+        const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 2.4);
+        if (logoLighting && logoLighting.logoUpLight) {
+          logoLighting.logoUpLight.intensity = 1.65 + pulse * 0.55;
+        }
+        if (logoLighting && logoLighting.logoBeamMesh) {
+          logoLighting.logoBeamMesh.material.opacity = 0.72 + pulse * 0.28;
+        }
+
+        if (customGlbModel) {
+          const liveBox = new THREE.Box3().setFromObject(customGlbModel);
+          if (!liveBox.isEmpty()) {
+            const liveCenter = liveBox.getCenter(new THREE.Vector3());
+            customGlbModel.position.x -= liveCenter.x;
+            customGlbModel.position.z -= (liveCenter.z - 0.55);
+          }
+        }
+
+        currentOrbitCenter.lerp(targetOrbitCenter, 0.08);
+        spherical.radius += (targetSpherical.radius - spherical.radius) * 0.08;
+        spherical.theta += (targetSpherical.theta - spherical.theta) * 0.08;
+        spherical.phi += (targetSpherical.phi - spherical.phi) * 0.08;
+
+        const camOffset = new THREE.Vector3().setFromSpherical(spherical);
+        camera.position.copy(currentOrbitCenter).add(camOffset);
+        camera.lookAt(currentOrbitCenter);
+
+        updateHotspotsProjection();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      window.onload = function () {
+        selectSection(0);
+        initDefaultGlbModel(SCAVENGER_GLB_PATH);
+        animate();
+      };
+    })();
+  </script>
 </body>
 </html>
