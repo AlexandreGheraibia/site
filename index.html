@@ -958,46 +958,67 @@
           return;
         }
 
-        let mapped = ANIMATION_TOPIC_MAP[key];
-        if (!mapped) return;
-
-        let targetIds = [];
-        if (Array.isArray(mapped)) {
-          const chosen = mapped[long01Toggle % mapped.length];
-          long01Toggle += 1;
-          targetIds = [chosen];
+        let targetTopicId = null;
+        if (topicCards.some((card) => card.dataset.topicId === clipName)) {
+          targetTopicId = clipName;
         } else {
-          targetIds = [mapped];
+          for (const [animKey, topicVal] of Object.entries(ANIMATION_TOPIC_MAP)) {
+            if (key === animKey || key.includes(animKey)) {
+              if (Array.isArray(topicVal)) {
+                targetTopicId = topicVal[long01Toggle % topicVal.length];
+                long01Toggle += 1;
+              } else {
+                targetTopicId = topicVal;
+              }
+              break;
+            }
+          }
+        }
+
+        if (!targetTopicId && topicCards.length > 0) {
+          targetTopicId = topicCards[0].dataset.topicId;
         }
 
         topicCards.forEach((card) => {
-          const id = card.getAttribute('data-topic-id');
-          const isMatch = targetIds.includes(id);
+          const isMatch = card.dataset.topicId === targetTopicId;
           card.classList.toggle('topic-highlighted', isMatch);
-          card.classList.toggle('topic-dimmed', !isMatch);
+          card.classList.toggle('topic-dimmed', Boolean(targetTopicId) && !isMatch);
           if (isMatch) {
             card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         });
       }
 
-      function findClipByNameOrPattern(candidates, fallbackPattern) {
-        for (const name of candidates) {
-          const exact = glbAnimations.find((c) => c.name.toLowerCase() === name.toLowerCase());
+      function findClipByNameOrPattern(names, fallbackPattern) {
+        if (!glbAnimations || glbAnimations.length === 0) return null;
+        for (const n of names || []) {
+          const exact = glbAnimations.find((c) => c.name.toLowerCase() === n.toLowerCase());
           if (exact) return exact;
         }
+        for (const n of names || []) {
+          const partial = glbAnimations.find((c) => c.name.toLowerCase().includes(n.toLowerCase()));
+          if (partial) return partial;
+        }
         if (fallbackPattern) {
-          const fuzzy = glbAnimations.find((c) => fallbackPattern.test(c.name));
-          if (fuzzy) return fuzzy;
+          const byRegex = glbAnimations.find((c) => fallbackPattern.test(c.name));
+          if (byRegex) return byRegex;
         }
         return null;
       }
 
       function clearSequenceStepTimer() {
-        if (sequenceStepTimer !== null) {
-          window.clearTimeout(sequenceStepTimer);
+        if (sequenceStepTimer) {
+          clearTimeout(sequenceStepTimer);
           sequenceStepTimer = null;
         }
+      }
+
+      function scheduleStepAdvance(delaySec, expectedToken) {
+        clearSequenceStepTimer();
+        sequenceStepTimer = setTimeout(() => {
+          if (expectedToken !== sequenceRunToken) return;
+          advanceAnimationSequence(expectedToken);
+        }, Math.max(300, Math.round(delaySec * 1000)));
       }
 
       function advanceAnimationSequence(expectedToken) {
@@ -1005,116 +1026,103 @@
         clearSequenceStepTimer();
         if (!animSequenceQueue || animSequenceQueue.length === 0) return;
 
-        const nextIdx = animSequenceIdx + 1;
-        if (nextIdx >= animSequenceQueue.length) {
+        animSequenceIdx += 1;
+        if (animSequenceIdx >= animSequenceQueue.length) {
           animSequenceQueue = [];
-          animSequenceIdx = 0;
           return;
         }
-
-        animSequenceIdx = nextIdx;
         runGlbActionStep(animSequenceQueue[animSequenceIdx], expectedToken);
       }
 
-      function scheduleStepAdvance(durationSec, expectedToken) {
+      function runGlbActionStep(step, expectedToken) {
+        if (expectedToken !== sequenceRunToken || !step) return;
         clearSequenceStepTimer();
-        const safeMs = Math.max(500, Math.round((durationSec || 1.1) * 1000) + 140);
-        sequenceStepTimer = window.setTimeout(() => {
-          advanceAnimationSequence(expectedToken);
-        }, safeMs);
-      }
-
-      function runGlbActionStep(step, expectedToken = sequenceRunToken) {
-        if (!step || expectedToken !== sequenceRunToken) return;
-        clearSequenceStepTimer();
-
-        if (step.isSingleTransformToMecha) {
-          sequenceRunToken += 1;
-          animSequenceQueue = [];
-          animSequenceIdx = 0;
-          clearSequenceStepTimer();
-
-          telemetryStatus.textContent = 'TRANSFORMATION MACHINE -> MÉCHA';
-          highlightTopicForAnimation('transform_r');
-
-          if (activeGlbAction) {
-            activeGlbAction.stop();
-            activeGlbAction = null;
-          }
-
-          const transformClip = findClipByNameOrPattern(
-            ['transform_r'],
-            /transform/i
-          );
-          if (transformClip && glbMixer) {
-            const action = glbMixer.clipAction(transformClip);
-            action.reset();
-            action.setLoop(THREE.LoopOnce, 1);
-            action.clampWhenFinished = true;
-            action.timeScale = 1;
-            action.time = 0;
-            action.enabled = true;
-            action.paused = false;
-            action.play();
-            activeGlbAction = action;
-          }
-          return;
-        }
 
         if (step.isExcavatorReturn) {
-          // Arrête immédiatement toute séquence d'animation suivante ou en boucle
-          sequenceRunToken += 1;
           animSequenceQueue = [];
-          animSequenceIdx = 0;
-          clearSequenceStepTimer();
-
-          telemetryStatus.textContent = 'TRANSFORMATION / EXCAVATRICE — SÉQUENCE ARRÊTÉE';
           highlightTopicForAnimation('__excavator_return__');
+          isMechaMode = false;
 
-          const revertClip = findClipByNameOrPattern(
-            ['transform_v', 'vehicle_idle01', 'idle01', 'transform_r'],
-            /vehicle|idle|transform/i
+          if (!glbMixer || glbAnimations.length === 0) return;
+          glbMixer.stopAllAction();
+          activeGlbAction = null;
+
+          const reverseClip = findClipByNameOrPattern(
+            ['transform_to_vehicle', 'transform_back', 'vehicle', 'excavator', 'idle_vehicle'],
+            /vehicle|excavator|transform_back/i
           );
+          const forwardClip = findClipByNameOrPattern(['transform_r', 'transform'], /transform/i) || glbAnimations[0];
+          const chosenClip = reverseClip || forwardClip;
 
-          if (revertClip && glbMixer) {
-            if (activeGlbAction) {
-              activeGlbAction.stop();
-            }
-            const action = glbMixer.clipAction(revertClip);
+          if (chosenClip) {
+            const action = glbMixer.clipAction(chosenClip);
             action.reset();
-            action.setLoop(THREE.LoopOnce, 1);
-            action.clampWhenFinished = true;
-            if (/transform_r/i.test(revertClip.name) && !/transform_v/i.test(revertClip.name)) {
-              action.timeScale = -1;
-              action.time = Math.max(0.01, revertClip.duration - 0.01);
-            } else {
-              action.timeScale = 1;
-              action.time = 0;
-            }
             action.enabled = true;
             action.paused = false;
-            action.play();
-            activeGlbAction = action;
-            return;
-          }
+            action.setEffectiveWeight(1);
+            action.setLoop(THREE.LoopOnce, 1);
+            action.clampWhenFinished = true;
 
-          if (customGlbModel) {
-            customGlbModel.rotation.y = 0;
+            if (reverseClip) {
+              action.time = 0;
+              action.timeScale = 1;
+              action.play();
+            } else {
+              action.time = chosenClip.duration || 0.01;
+              action.timeScale = -1;
+              action.play();
+            }
+            activeGlbAction = action;
+            telemetryStatus.textContent = 'MODE EXCAVATRICE';
           }
           return;
         }
 
-        const clip = findClipByNameOrPattern(step.names, step.fallbackPattern) || glbAnimations[0];
-        if (!clip || !glbMixer) return;
+        if (step.isSingleTransformToMecha) {
+          animSequenceQueue = [];
+          highlightTopicForAnimation('profil-objectif');
+          isMechaMode = true;
 
-        highlightTopicForAnimation(clip.name);
+          if (!glbMixer || glbAnimations.length === 0) return;
+          glbMixer.stopAllAction();
+          activeGlbAction = null;
+
+          const transformClip = findClipByNameOrPattern(['transform_r', 'transform'], /transform/i) || glbAnimations[0];
+          if (transformClip) {
+            const action = glbMixer.clipAction(transformClip);
+            action.reset();
+            action.enabled = true;
+            action.paused = false;
+            action.setEffectiveWeight(1);
+            action.setLoop(THREE.LoopOnce, 1);
+            action.clampWhenFinished = true;
+            action.time = 0;
+            action.timeScale = 1;
+            action.play();
+            activeGlbAction = action;
+            telemetryStatus.textContent = `ANIM : ${transformClip.name.toUpperCase()}`;
+          }
+          return;
+        }
+
+        const clip = findClipByNameOrPattern(step.names, step.fallbackPattern)
+          || (step.allowFirstFallback ? glbAnimations[0] : null);
+
+        highlightTopicForAnimation(step.topicId || (clip && clip.name) || '');
+
+        if (!clip || !glbMixer) {
+          if (!step.loop) {
+            scheduleStepAdvance(step.minDurationSec || 1.4, expectedToken);
+          }
+          return;
+        }
+
         telemetryStatus.textContent = `ANIM : ${clip.name.toUpperCase()}`;
 
-        const prevAction = activeGlbAction;
-        activeGlbAction = null;
-        if (prevAction) {
-          prevAction.stop();
+        if (glbMixer) {
+          glbMixer.stopAllAction();
         }
+        activeGlbAction = null;
 
         const action = glbMixer.clipAction(clip);
         action.reset();
@@ -1124,12 +1132,14 @@
         action.setEffectiveTimeScale(1);
         action.setLoop(step.loop ? THREE.LoopRepeat : THREE.LoopOnce, step.loop ? Infinity : 1);
         action.clampWhenFinished = !step.loop;
+        action.time = 0;
         action.timeScale = 1;
         action.play();
         activeGlbAction = action;
 
         if (!step.loop) {
-          scheduleStepAdvance(clip.duration, expectedToken);
+          const effectiveDuration = Math.max(clip.duration || 1.4, step.minDurationSec || 1.35);
+          scheduleStepAdvance(effectiveDuration, expectedToken);
         }
       }
 
@@ -1137,7 +1147,7 @@
         const fallbackAnimByMode = {
           transform: 'transform_r',
           dash: 'dash',
-          skills_combo: 'smash',
+          skills_combo: 'comp-atelier',
           attack01_ex: 'attack01_ex'
         };
         highlightTopicForAnimation(fallbackAnimByMode[mode] || 'transform_r');
@@ -1150,20 +1160,19 @@
 
         if (mode === 'dash') {
           animSequenceQueue = [
-            { names: ['dash', 'run', 'walk'], fallbackPattern: /dash|run|walk/i, loop: true }
+            { names: ['dash', 'run', 'walk'], fallbackPattern: /dash|run|walk/i, loop: true, topicId: 'exp-cat' }
           ];
         } else if (mode === 'skills_combo') {
           animSequenceQueue = [
-            { names: ['smash'], fallbackPattern: /smash(?!_ex)/i },
-            { names: ['smash_ex'], fallbackPattern: /smash_ex/i },
-            { names: ['attack1'], fallbackPattern: /attack1/i },
-            { names: ['attack_long01'], fallbackPattern: /attack_long01(?!_ex)/i },
-            { names: ['attack_long01_ex'], fallbackPattern: /attack_long01_ex/i },
-            { isExcavatorReturn: true }
+            { names: ['smash'], fallbackPattern: /smash(?!_ex)/i, topicId: 'comp-atelier', minDurationSec: 1.4 },
+            { names: ['smash_ex'], fallbackPattern: /smash_ex/i, topicId: 'comp-3d', minDurationSec: 1.4 },
+            { names: ['attack1'], fallbackPattern: /attack1|attack_1/i, topicId: 'comp-dev', minDurationSec: 1.5 },
+            { names: ['attack_long01'], fallbackPattern: /attack_long01(?!_ex)/i, topicId: 'comp-dev', minDurationSec: 1.4 },
+            { names: ['attack_long01_ex'], fallbackPattern: /attack_long01_ex/i, topicId: 'comp-langues', minDurationSec: 1.5 }
           ];
         } else if (mode === 'attack01_ex') {
           animSequenceQueue = [
-            { names: ['attack01_ex'], fallbackPattern: /attack01_ex|attack/i },
+            { names: ['attack01_ex'], fallbackPattern: /attack01_ex|attack/i, topicId: 'form-projets', allowFirstFallback: true },
             { isExcavatorReturn: true }
           ];
         } else {
@@ -1345,7 +1354,10 @@
               glbMixer = new THREE.AnimationMixer(customGlbModel);
               glbMixer.addEventListener('finished', (e) => {
                 if (!e || !activeGlbAction || e.action !== activeGlbAction) return;
-                advanceAnimationSequence(sequenceRunToken);
+                if (currentAnimMode === 'skills_combo') return;
+                if (animSequenceQueue.length > 0) {
+                  advanceAnimationSequence(sequenceRunToken);
+                }
               });
             }
 
